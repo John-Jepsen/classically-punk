@@ -17,3 +17,8 @@ langdetect
 Unidecode
 httpx
 psycopg[binary]>=3.1.18
+mlflow
+xgboost
+torch
+torchaudio
+dvc

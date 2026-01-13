@@ -19,9 +19,10 @@ from sklearn.preprocessing import StandardScaler
 
 
 def _split_features_targets(
-    df: pd.DataFrame, target_col: str = "label"
+    df: pd.DataFrame, target_col: str = "label", id_cols: Iterable[str] = ("track_id",)
 ) -> Tuple[pd.DataFrame, pd.Series, List[str]]:
-    feature_cols = [c for c in df.columns if c not in {target_col, "path"}]
+    exclude = {target_col, "path", *id_cols}
+    feature_cols = [c for c in df.columns if c not in exclude]
     X = df[feature_cols]
     y = df[target_col]
     return X, y, feature_cols
@@ -72,4 +73,3 @@ def evaluate_classifier(clf, X_test: pd.DataFrame, y_test: Iterable) -> dict:
         "f1_macro": float(f1_score(y_test, y_pred, average="macro")),
         "report": classification_report(y_test, y_pred, output_dict=False),
     }
-
