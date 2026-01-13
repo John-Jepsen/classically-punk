@@ -13,7 +13,7 @@ def test_extract_feature_vector_shapes():
     y = _sine_wave()
     vector, names = extract_feature_vector(y, sr=22_050, n_mfcc=20)
 
-    assert vector.shape[0] == len(names) == 36
+    assert vector.shape[0] == len(names) == 92
     assert np.isfinite(vector).all()
 
 
@@ -26,7 +26,7 @@ def test_featurize_dataset_roundtrip(tmp_path):
     rows = [{"path": wav_path, "label": "rock"}]
     df = featurize_dataset(rows, sr=22_050, duration=1.0, n_mfcc=13)
 
-    expected_feature_count = 4 + 12 + 13  # tempo, zcr, centroid, rolloff, chroma, mfcc
+    expected_feature_count = 4 + 3 + 7 + 6 + 12 + (13 * 3)
     assert df.shape[0] == 1
     assert df.filter(regex="mfcc_mean").shape[1] == 13
     assert df.columns.difference(["path", "label"]).size == expected_feature_count
