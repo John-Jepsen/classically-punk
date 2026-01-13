@@ -1,0 +1,55 @@
+stages:
+  features:
+    cmd: PYTHONPATH=src python scripts/extract_features_from_folders.py --dataset-root data/genres --output data_samples/gtzan_features.csv --duration 30.0
+    deps:
+      - data/genres
+      - scripts/extract_features_from_folders.py
+      - src/classically_punk/features/audio.py
+      - src/classically_punk/data/cleaning.py
+      - src/classically_punk/data/dataset.py
+    outs:
+      - data_samples/gtzan_features.csv
+
+  correlation:
+    cmd: PYTHONPATH=src python scripts/correlation_report.py --features data_samples/gtzan_features.csv --output docs/correlation_report.md --top-n 15
+    deps:
+      - data_samples/gtzan_features.csv
+      - scripts/correlation_report.py
+    outs:
+      - docs/correlation_report.md
+
+  linear_regression:
+    cmd: PYTHONPATH=src python scripts/train_linear_regression.py --features data_samples/gtzan_features.csv --output outputs/linear_regression_metrics.json
+    deps:
+      - data_samples/gtzan_features.csv
+      - scripts/train_linear_regression.py
+      - src/classically_punk/models/linear_regression.py
+    outs:
+      - outputs/linear_regression_metrics.json
+
+  logistic_regression:
+    cmd: PYTHONPATH=src python scripts/train_logistic_regression.py --features data_samples/gtzan_features.csv --output outputs/logistic_regression_metrics.json --report docs/logistic_regression_report.md
+    deps:
+      - data_samples/gtzan_features.csv
+      - scripts/train_logistic_regression.py
+      - src/classically_punk/models/baseline.py
+    outs:
+      - outputs/logistic_regression_metrics.json
+      - docs/logistic_regression_report.md
+
+  experiments:
+    cmd: PYTHONPATH=src python scripts/run_experiments.py --features data_samples/gtzan_features.csv --output-dir outputs/runs --models logreg,svm,gboost,xgboost --cv-folds 5
+    deps:
+      - data_samples/gtzan_features.csv
+      - scripts/run_experiments.py
+      - src/classically_punk/models/experiments.py
+    outs:
+      - outputs/runs
+
+  cnn:
+    cmd: PYTHONPATH=src python scripts/train_cnn_melspec.py --dataset-root data/genres --output-dir outputs/cnn_run --epochs 5 --batch-size 16
+    deps:
+      - data/genres
+      - scripts/train_cnn_melspec.py
+    outs:
+      - outputs/cnn_run
