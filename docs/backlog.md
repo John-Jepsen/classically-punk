@@ -7,12 +7,19 @@
   - Track/artist/playlist fetchers via genre search
   - Tests with mocked responses
   - **Status:** Merged to main. OAuth working, 5k tracks fetched.
+- `feature/audio-sources`
+  - GTZAN dataset integrated under `data/genres`
+  - Folder-based feature extraction script in place
+  - Sample features available at `data_samples/gtzan_features.csv`
+- `feature/linear-regression`
+  - Multivariable linear regression baseline implemented
+  - Metrics in `outputs/linear_regression_metrics.json`
+  - Report in `docs/linear_regression_baseline.md`
+- `docs/presentation-outline`
+  - Slide-ready deck in `docs/presentation_deck.md`
 
 ## Active Now
-- `feature/audio-sources`
-  - Goal: Alternative audio sources since Spotify deprecated preview URLs (Nov 2024).
-  - Options: Free Music Archive, Jamendo, local datasets (GTZAN, FMA).
-  - Deliverables: Audio downloader, path annotation, feature extraction pipeline.
+- None.
 
 ## Ready Next
 - `feature/ingest-pipeline`
@@ -21,10 +28,6 @@
 - `feature/projection-service`
   - Projection runner (UMAP versioning) + endpoints per `docs/map_api_ux.md`.
   - **Blocked by:** Need audio features for meaningful projections.
-- `feature/linear-regression`
-  - Multivariable linear regression model + evaluation/reporting.
-- `docs/presentation-outline`
-  - Slide outline covering assumptions, risks, user/business impact.
 
 ## Deferred
 - `feature/speech-embeddings`
