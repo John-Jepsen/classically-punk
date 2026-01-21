@@ -17,6 +17,7 @@ outputs/
 artifacts/
 data_samples/spotify_audio_features.csv
 data_samples/spotify_tracks_with_paths.csv
+data_samples/spotify_tokens.json
 
 # Notebooks and checkpoints
 .ipynb_checkpoints/
