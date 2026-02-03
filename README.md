@@ -1,38 +1,54 @@
 # Classically Punk
 
-Genre classification and audio feature mapping inspired by EveryNoise. Ingest music datasets, extract features, classify genres, and build interactive maps.
+Audio-based genre classification using machine learning. Extracts features from audio files, trains classifiers, and produces UMAP embeddings for visual exploration.
 
-## Current Data
-- **102 playlists** from Spotify genre searches
-- **5,000 tracks** with metadata
-- **10,050 graph edges** (playlist→track, track→artist)
+## Results
+
+- **Model**: XGBoost with isotonic calibration
+- **Test Accuracy**: 70%
+- **Macro F1**: 0.695
+- **Dataset**: GTZAN (1,000 tracks, 10 genres)
 
 ## Project Structure
+
 ```
 src/classically_punk/
-  data/       # dataset indexing
+  data/       # dataset indexing, cleaning
   features/   # audio extraction, UMAP, visualization
-  models/     # classifiers
-  ingest/     # Spotify, EveryNoise clients
+  models/     # classifiers, evaluation
+  ingest/     # Spotify client
   graph/      # schema, kNN edges, export
 scripts/      # CLI pipeline tools
 data_samples/ # CSV outputs
+docs/         # reports and figures
 ```
 
+## Quick Start
+
+```bash
+# Setup
+python -m venv .venv && source .venv/bin/activate
+pip install -r requirements.txt
+
+# Run experiments
+PYTHONPATH=src python scripts/run_experiments.py \
+  --features data_samples/gtzan_features.csv \
+  --output-dir outputs/runs \
+  --models logreg,svm,gboost,xgboost
+
+# Run tests
+pytest
+```
+
+## Documentation
+
+- `docs/modeling_pipeline.md` - Training pipeline and artifact versioning
+- `docs/experiment_summary.md` - Latest experiment results
+- `docs/boardroom_deck.md` - Presentation slides
+- `docs/business_impact_risks.md` - Risk assessment
+
 ## Known Limitations
+
 - Spotify **audio-features API** deprecated (Nov 2024)
 - **Preview URLs** restricted for new apps
 - Redirect URI must use `127.0.0.1` not `localhost`
-
-See `AGENTS.md` for full pipeline commands and contributor guidelines.
-
-## New Reports and Docs
-- `docs/data_cleaning.md` explains the explicit cleaning step.
-- `docs/correlation_report.md` contains feature correlation analysis.
-- `docs/business_impact_risks.md` summarizes assumptions and risk.
-- `docs/presentation_deck.md` provides a slide-ready overview.
-- `docs/linear_regression_baseline.md` documents the linear regression baseline.
-- `docs/logistic_regression_report.md` captures the logistic regression baseline report.
-- `docs/modeling_pipeline.md` documents cross-validation, tuning, and artifact versioning.
-- `dvc.yaml` defines the reproducible training pipeline.
-- `docs/experiment_summary.md` summarizes the latest experiment run.
