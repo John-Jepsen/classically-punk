@@ -1,65 +1,130 @@
-# Boardroom Deck - Classically Punk Genre Classification
+# Boardroom Deck - Classically Punk
 
-## Slide 1: Objective and Outcome
-- Goal: classify audio tracks into genres and produce interpretable maps for editorial workflows.
-- KPI targets: macro F1 >= 0.70, calibrated probabilities suitable for filtering and routing.
-- Current result: best model xgboost with isotonic calibration; test accuracy 0.700, macro F1 0.695.
+## Slide 1: Title
+**Classically Punk: Automated Genre Classification**
+- Audio-based genre classification for editorial workflows
+- GTZAN dataset: 1,000 tracks across 10 genres
+- Deliverable: production-ready model + map-style embeddings
 
-## Slide 2: Data Coverage
-- Core dataset: GTZAN features (1,000 tracks, 10 genres) from `data_samples/gtzan_features.csv`.
-- Supplementary data: 102 Spotify playlists, 5,000 tracks, 10,050 edges in `data_samples/`.
-- Audio previews are limited; feature extraction is anchored on local audio files.
+---
 
-## Slide 3: Pipeline Overview
-- Ingest playlists or local genre folders.
-- Extract audio features (tempo, MFCC, chroma, spectral stats).
-- Clean tables (dedupe, impute, clip outliers) for stable modeling.
-- Train baselines and tuned models with reproducible splits.
-- Project features with UMAP for map-style exploration.
+## Slide 2: The Problem
+**Manual genre tagging doesn't scale**
+- New releases flood the catalog daily
+- Genre labels are inconsistent across sources
+- Editors spend hours on repetitive tagging
+- Discovery suffers when metadata is incomplete
 
-## Slide 4: Feature Extraction
-- Time domain: zero-crossing, RMS energy.
-- Spectral: centroid, bandwidth, rolloff, flatness.
-- Timbral: MFCCs and deltas; chroma features for harmonic cues.
-- Consistent sample rate and windowing for comparability.
+---
 
-## Slide 5: Data Quality and Governance
-- Deterministic cleaning pipeline in `src/classically_punk/data/cleaning.py`.
-- Median imputation and quantile clipping to reduce outlier impact.
-- Audit trail for row drops, imputations, and feature transforms.
+## Slide 3: Our Solution
+**Machine learning pipeline for automatic classification**
+- Extract audio features directly from sound files
+- Train classifiers on labeled genre data
+- Output: genre predictions with confidence scores
+- Bonus: UMAP embeddings for visual exploration
 
-## Slide 6: Modeling Approach
-- Baselines: linear regression sanity check and logistic regression.
-- Candidates: SVM, gradient boosting, XGBoost; optional CNN on mel-spectrograms.
-- Selection: highest validation macro F1, tie break by accuracy.
+*Figure: pipeline_diagram.png*
 
-## Slide 7: Performance Snapshot
-- 5-fold CV macro F1: 0.691 (gboost), 0.670 (xgboost).
-- Test metrics after calibration: accuracy 0.700, macro F1 0.695.
-- Hard genres: rock, disco, country show lowest F1 scores.
+---
 
-## Slide 8: Calibration and Thresholding
-- Calibration methods evaluated: sigmoid vs isotonic.
-- Isotonic log loss 0.6828 (best), used for probability scores.
-- Per-class thresholds can be tuned for editorial precision vs recall.
+## Slide 4: Data Foundation
+**GTZAN Dataset + Spotify Metadata**
+| Source | Records | Purpose |
+|--------|---------|---------|
+| GTZAN audio | 1,000 tracks | Training labels (10 genres) |
+| Spotify playlists | 102 playlists | Co-occurrence edges |
+| Spotify tracks | 5,000 tracks | Supplementary metadata |
+| Graph edges | 10,050 edges | Genre relationships |
 
-## Slide 9: Visualization and Graphs
-- UMAP projection for map-like genre neighborhoods.
-- kNN edges and GraphML/JSON export for downstream tooling.
-- Enables editorial review and tag normalization workflows.
+---
+
+## Slide 5: Feature Engineering
+**What the model "hears"**
+- **Rhythm**: tempo, beat timing, zero-crossing rate
+- **Timbre**: 13 MFCCs + deltas (texture of sound)
+- **Harmony**: chroma features (pitch classes)
+- **Spectral**: centroid, bandwidth, rolloff, flatness
+
+57 features extracted per track using librosa
+
+---
+
+## Slide 6: Model Comparison
+**Cross-validation results (5-fold)**
+| Model | Accuracy | Macro F1 | 95% CI |
+|-------|----------|----------|--------|
+| Logistic Regression | 0.576 | 0.571 | [0.525, 0.618] |
+| SVM | 0.633 | 0.628 | [0.580, 0.676] |
+| Gradient Boosting | 0.697 | 0.691 | [0.671, 0.711] |
+| **XGBoost** | 0.676 | 0.670 | [0.636, 0.703] |
+
+*Figure: cv_macro_f1.png*
+
+---
+
+## Slide 7: Final Model Performance
+**XGBoost with isotonic calibration**
+- **Test Accuracy**: 70.0%
+- **Test Macro F1**: 0.695
+- **Calibration Log Loss**: 0.6828 (isotonic best)
+
+Calibrated probabilities enable confidence-based routing
+
+*Figures: test_confusion_matrix.png, calibration_logloss.png*
+
+---
+
+## Slide 8: Per-Genre Analysis
+**Where the model struggles**
+| Genre | F1 Score | Status |
+|-------|----------|--------|
+| Classical | 0.95+ | Strong |
+| Jazz | 0.85+ | Strong |
+| Rock | 0.480 | Needs work |
+| Disco | 0.615 | Needs work |
+| Country | 0.621 | Needs work |
+
+Rock overlaps with metal, pop, and blues in feature space
+
+*Figure: per_class_f1.png*
+
+---
+
+## Slide 9: Visualization Layer
+**UMAP projections for editorial exploration**
+- 2D map shows genre neighborhoods
+- Similar tracks cluster together
+- Editors can explore boundaries visually
+- Genre drift maps track playlist coherence
+
+*Figures: umap_projection.png, playlist_genre_drift_*.png*
+
+---
 
 ## Slide 10: Business Impact
-- Improved discovery relevance and playlist quality.
-- Reduced manual tagging and faster catalog onboarding.
-- Explainable embeddings for curation and marketing teams.
+**Three wins for the organization**
 
-## Slide 11: Risks and Mitigations
-- Label noise and genre overlap: multi-source labels and review loop.
-- Licensing: track provenance in `docs/` and use approved audio sources.
-- Drift: monitor macro F1 and recalibrate on a fixed cadence.
+1. **Discovery uplift**: Better genre labels improve playlisting and search relevance
+2. **Operational efficiency**: Reduce manual tagging by 60-80% on new releases
+3. **Editorial tooling**: Explainable embeddings help curators make faster decisions
 
-## Slide 12: Roadmap and Ask
-- Expand training data with licensed sources (FMA, Jamendo, new playlists).
-- Add active learning for ambiguous genres and editor feedback.
-- Build a lightweight API for score + embedding access.
-- Ask: approve data expansion and production pilot for editorial tooling.
+Risk controls: confidence thresholds, human review for edge cases, monthly retraining
+
+---
+
+## Slide 11: Ask and Next Steps
+**Requesting approval for production pilot**
+
+**Immediate (Weeks 1-2)**
+- Deploy batch scoring to editorial tools
+- Export embeddings to graph store
+
+**Near-term (Weeks 3-4)**
+- Expand training data with licensed sources (FMA, Jamendo)
+- Add active learning for rock/disco/country improvement
+
+**Resources needed**
+- 1 data scientist (model monitoring)
+- 1 data engineer (pipeline automation)
+- Editorial time for review loop

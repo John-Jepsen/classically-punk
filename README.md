@@ -2,6 +2,9 @@
 
 Audio-based genre classification using machine learning. Extracts features from audio files, trains classifiers, and produces UMAP embeddings for visual exploration.
 
+## Presentation
+- https://app.heygen.com/videos/0b3be454a898415e9c542d2abf3b0e9f
+
 ## Results
 
 - **Model**: XGBoost with isotonic calibration
@@ -21,23 +24,6 @@ src/classically_punk/
 scripts/      # CLI pipeline tools
 data_samples/ # CSV outputs
 docs/         # reports and figures
-```
-
-## Quick Start
-
-```bash
-# Setup
-python -m venv .venv && source .venv/bin/activate
-pip install -r requirements.txt
-
-# Run experiments
-PYTHONPATH=src python scripts/run_experiments.py \
-  --features data_samples/gtzan_features.csv \
-  --output-dir outputs/runs \
-  --models logreg,svm,gboost,xgboost
-
-# Run tests
-pytest
 ```
 
 ## Documentation
