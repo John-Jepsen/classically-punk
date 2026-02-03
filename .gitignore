@@ -25,3 +25,7 @@ data_samples/spotify_tokens.json
 # Editor settings
 .idea/
 .vscode/
+
+# AI assistant config
+CLAUDE.md
+.*
