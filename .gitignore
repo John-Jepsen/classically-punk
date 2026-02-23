@@ -14,6 +14,8 @@ venv/
 # Project data and artifacts
 data/
 outputs/
+!outputs/runs/20260113_225701_c9fddb1/
+outputs/runs/20260113_225701_c9fddb1/model_calibrated.joblib
 artifacts/
 data_samples/spotify_audio_features.csv
 data_samples/spotify_tracks_with_paths.csv
