@@ -164,7 +164,7 @@ def compute_umap_3d(n_neighbors=15, min_dist=0.1):
 # ---------------------------------------------------------------------------
 # Page config — must be the first Streamlit command.
 # ---------------------------------------------------------------------------
-st.set_page_config(page_title="Classically Punk", page_icon="🎸", layout="wide")
+st.set_page_config(page_title="Classically Punk", page_icon="CP", layout="wide")
 
 # Custom CSS to tighten padding and style the metric cards.
 st.markdown(
