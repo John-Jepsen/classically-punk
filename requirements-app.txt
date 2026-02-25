@@ -1,0 +1,9 @@
+# Lean requirements for the Streamlit dashboard only.
+# The full requirements.txt includes heavy deps (torch, librosa, etc.)
+# that are not needed to run the dashboard.
+numpy
+pandas
+plotly
+streamlit
+scikit-learn
+umap-learn
