@@ -17,7 +17,7 @@ import json
 import os
 import subprocess
 from dataclasses import asdict
-from datetime import datetime
+from datetime import datetime, timezone
 from pathlib import Path
 from typing import Dict, List
 
@@ -58,7 +58,7 @@ def _git_sha() -> str:
 
 
 def _run_id() -> str:
-    stamp = datetime.utcnow().strftime("%Y%m%d_%H%M%S")
+    stamp = datetime.now(timezone.utc).strftime("%Y%m%d_%H%M%S")
     return f"{stamp}_{_git_sha()}"
 
 
@@ -72,7 +72,6 @@ def _model_registry(random_state: int) -> Dict[str, object]:
                     LogisticRegression(
                         max_iter=2000,
                         solver="lbfgs",
-                        multi_class="auto",
                         class_weight="balanced",
                         random_state=random_state,
                     ),

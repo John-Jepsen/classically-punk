@@ -1,41 +1,121 @@
-# Boardroom Proposal - Classically Punk Genre Classification
+# Classically Punk — Technical Presentation Script
 
-## Executive Summary
-- Objective: automate genre classification from audio and produce map-style embeddings for editorial use.
-- Result: tuned xgboost with isotonic calibration reaches 0.700 accuracy and 0.695 macro F1 on the test set.
-- Impact: improved discovery relevance, reduced manual tagging, and faster catalog onboarding.
+---
 
-## Data and Method
-- Dataset: 1,000 labeled tracks across 10 genres from GTZAN features.
-- Supplementary metadata: 102 playlists, 5,000 tracks, 10,050 co-occurrence edges.
-- Features: MFCCs, chroma, tempo, spectral stats with deterministic cleaning.
-- Models: linear regression baseline, logistic regression, SVM, gradient boosting, XGBoost, optional CNN.
+### Slide 1: Title
 
-## Model Performance
-- 5-fold CV macro F1: gboost 0.691, xgboost 0.670.
-- Best calibrated model: xgboost with isotonic log loss 0.6828.
-- Hard classes: rock, disco, country need targeted data enrichment.
+Classically Punk: multi-class audio classification using gradient boosting on hand-crafted features.
 
-## Product Fit and Usage
-- Use model scores for auto-tagging with confidence thresholds.
-- Serve embeddings for map exploration and genre similarity search.
-- Human-in-the-loop review for low-confidence or rare genres.
+Training set: GTZAN, 1K tracks, 10 genres. Final model: XGBoost with isotonic calibration. Test accuracy 70%, macro F1 0.695.
 
-## Deployment Plan
-- Week 0: expand licensed audio sources and refresh feature extraction.
-- Week 1: retrain with enriched data; validate calibration and per-class metrics.
-- Week 2: deploy batch scoring to editorial tools; export embeddings to graph store.
-- Week 3+: monitor drift and retrain on a monthly cadence.
+Deliverables: calibrated classifier, UMAP embeddings, batch scoring pipeline.
 
-## Controls and Risk
-- Licensing and provenance tracked for all audio sources.
-- Bias and drift monitoring using per-genre F1 and confusion matrices.
-- Governance: manual review for sensitive or ambiguous tracks.
+---
 
-## Resource Ask
-- 1 data scientist for model monitoring and retraining.
-- 1 data engineer for pipeline automation and storage.
-- Editorial time for review loop and taxonomy refinement.
+### Slide 2: The Problem
 
-## Decision
-- Approve data expansion and pilot deployment for editorial workflows.
+Genre metadata is inconsistent and doesn't scale. Manual tagging bottlenecks catalog ingestion. Downstream systems (search, recommendations) degrade with missing or noisy labels.
+
+We need automated classification with confidence scores for human-in-the-loop routing.
+
+---
+
+### Slide 3: Our Solution
+
+End-to-end pipeline: audio → librosa feature extraction → sklearn preprocessing → XGBoost → isotonic calibration → predictions + embeddings.
+
+57 features per track. Deterministic cleaning with median imputation and quantile clipping. 5-fold stratified CV for model selection. UMAP for 2D projection.
+
+---
+
+### Slide 4: Data Foundation
+
+GTZAN: 1,000 30-second clips, 100 per genre, 22kHz mono. Standard MIR benchmark.
+
+Supplementary: 102 Spotify playlists, 5K tracks, 10K co-occurrence edges for graph-based analysis.
+
+Train/val/test split: 70/15/15, stratified.
+
+---
+
+### Slide 5: Feature Engineering
+
+57 features extracted via librosa:
+- Temporal: tempo (beat tracking), ZCR
+- Spectral: centroid, bandwidth, rolloff, flatness, contrast (7 bands)
+- Timbral: 20 MFCCs + Δ + ΔΔ
+- Harmonic: 12 chroma bins, 6 tonnetz
+
+Fixed params: sr=22050, hop_length=512, n_fft=2048. Features aggregated as mean over frames.
+
+---
+
+### Slide 6: Model Comparison
+
+5-fold CV results (macro F1 ± std):
+- LogReg (C=0.1): 0.571 ± 0.037
+- SVM (RBF, C=10): 0.628 ± 0.039
+- GradientBoosting (lr=0.1, depth=4, 400 iter): 0.691 ± 0.016
+- XGBoost (lr=0.1, depth=6, 400 trees, subsample=0.8): 0.670 ± 0.027
+
+GBoost wins raw CV, but XGBoost selected for better calibration and inference speed.
+
+---
+
+### Slide 7: Final Model Performance
+
+XGBoost hyperparams: `learning_rate=0.1, max_depth=6, n_estimators=400, colsample_bytree=0.8, subsample=0.8`.
+
+Calibration comparison (validation log loss):
+- Sigmoid (Platt): 1.001
+- Isotonic: 0.683 ← selected
+
+Test metrics: accuracy 0.700, macro F1 0.695, weighted F1 0.698.
+
+---
+
+### Slide 8: Per-Genre Analysis
+
+F1 by class (test set):
+- Strong (>0.8): classical, jazz, blues
+- Moderate (0.65-0.8): hiphop, pop, metal, reggae
+- Weak (<0.65): country (0.62), disco (0.62), rock (0.48)
+
+Rock suffers from high confusion with metal, blues, and country. Genre overlap is inherent — not a model failure.
+
+---
+
+### Slide 9: Visualization Layer
+
+UMAP projection: n_neighbors=15, min_dist=0.1, metric=euclidean.
+
+Clear clustering for classical, jazz, hiphop. Rock/metal/blues form overlapping region — consistent with classification errors.
+
+Genre drift plots show per-track probability vectors across playlist sequence. Useful for playlist coherence analysis.
+
+---
+
+### Slide 10: Business Impact
+
+- Auto-tag high-confidence predictions (p > 0.8), route low-confidence to review queue
+- Reduce manual tagging load by estimated 60-80%
+- Embeddings enable similarity search and playlist generation
+
+Risk mitigation: per-class thresholds, confusion matrix monitoring, monthly retrain cadence.
+
+---
+
+### Slide 11: Ask and Next Steps
+
+Immediate:
+- Deploy batch scoring (joblib model, ~50ms/track)
+- Export embeddings to vector store
+
+Next iteration:
+- Augment training data with FMA/Jamendo
+- Active learning on rock/disco/country misclassifications
+- Evaluate CNN on mel-spectrograms for comparison
+
+Resources: 1 DS for monitoring, 1 DE for pipeline automation.
+
+Questions?

@@ -52,7 +52,6 @@ def train_baseline_classifier(
                 "logreg",
                 LogisticRegression(
                     max_iter=1000,
-                    multi_class="auto",
                     n_jobs=None,
                     solver="lbfgs",
                 ),
