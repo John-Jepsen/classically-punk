@@ -46,6 +46,80 @@ from classically_punk.models.experiments import (
 )
 
 
+def _log_to_mlflow(
+    args: argparse.Namespace,
+    run_dir: Path,
+    feature_cols: List[str],
+    classes: List[str],
+    cv_reports: Dict[str, object],
+    tuning_results: Dict[str, object],
+    val_scores: Dict[str, Dict[str, float]],
+    best_name: str,
+    best_calibration: str,
+    calibration_scores: Dict[str, float],
+    val_metrics: Dict[str, float],
+    test_metrics: Dict[str, float],
+    calibrated,
+    input_example: pd.DataFrame,
+) -> None:
+    import mlflow
+
+    mlflow.set_experiment("classically_punk")
+    with mlflow.start_run(run_name=run_dir.name):
+        mlflow.set_tags({"git_sha": _git_sha(), "run_dir": str(run_dir)})
+        mlflow.log_params(
+            {
+                "features": str(args.features),
+                "n_features": len(feature_cols),
+                "n_classes": len(classes),
+                "seed": args.seed,
+                "test_size": args.test_size,
+                "val_size": args.val_size,
+                "cv_folds": args.cv_folds,
+                "models": ",".join(sorted(cv_reports)),
+                "best_model": best_name,
+                "best_calibration": best_calibration,
+            }
+        )
+
+        for name, report in cv_reports.items():
+            with mlflow.start_run(run_name=name, nested=True):
+                mlflow.set_tag("model", name)
+                best_params = tuning_results[name]["best_params"]
+                if best_params:
+                    mlflow.log_params(best_params)
+                for fold, (acc, f1) in enumerate(
+                    zip(report["accuracy_per_fold"], report["macro_f1_per_fold"])
+                ):
+                    mlflow.log_metric("cv_accuracy", acc, step=fold)
+                    mlflow.log_metric("cv_macro_f1", f1, step=fold)
+                mlflow.log_metrics(
+                    {
+                        "cv_macro_f1_mean": report["macro_f1"]["mean"],
+                        "cv_macro_f1_std": report["macro_f1"]["std"],
+                        "val_macro_f1": val_scores[name]["macro_f1"],
+                        "val_accuracy": val_scores[name]["accuracy"],
+                    }
+                )
+
+        mlflow.log_metrics(
+            {
+                "calibration_log_loss_sigmoid": calibration_scores["sigmoid"],
+                "calibration_log_loss_isotonic": calibration_scores["isotonic"],
+                "val_macro_f1": val_metrics["macro_f1"],
+                "val_accuracy": val_metrics["accuracy"],
+                "test_macro_f1": test_metrics["macro_f1"],
+                "test_accuracy": test_metrics["accuracy"],
+            }
+        )
+        mlflow.log_artifacts(str(run_dir))
+        mlflow.sklearn.log_model(
+            calibrated,
+            name="model",
+            input_example=input_example,
+        )
+
+
 def _git_sha() -> str:
     try:
         return (
@@ -324,18 +398,22 @@ def main() -> None:
 
     if args.mlflow:
         try:
-            import mlflow
-
-            mlflow.set_experiment("classically_punk")
-            with mlflow.start_run(run_name=run_dir.name):
-                mlflow.log_params({"best_model": best_name, "best_calibration": best_calibration})
-                mlflow.log_metrics({
-                    "val_macro_f1": val_metrics["macro_f1"],
-                    "val_accuracy": val_metrics["accuracy"],
-                    "test_macro_f1": test_metrics["macro_f1"],
-                    "test_accuracy": test_metrics["accuracy"],
-                })
-                mlflow.log_artifacts(run_dir)
+            _log_to_mlflow(
+                args,
+                run_dir,
+                feature_cols,
+                classes,
+                cv_reports,
+                tuning_results,
+                val_scores,
+                best_name,
+                best_calibration,
+                calibration_scores,
+                val_metrics,
+                test_metrics,
+                calibrated,
+                input_example=split.X_val.iloc[:5],
+            )
         except Exception as exc:
             print(f"MLflow logging skipped: {exc}")
 

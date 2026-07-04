@@ -31,3 +31,7 @@ data_samples/spotify_tokens.json
 # AI assistant config
 CLAUDE.md
 .*
+
+# MLflow local tracking store
+mlruns/
+mlflow.db
